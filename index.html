@@ -31,15 +31,16 @@ button{cursor:pointer}
 
 <style>
 header{background:var(--sun);color:var(--sunink)}
-header .wrap{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding-top:calc(22px + env(safe-area-inset-top));padding-bottom:18px}
-h1{margin:0;font-size:clamp(32px,8vw,44px);line-height:1.05;font-weight:800}
+header .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:calc(8px + env(safe-area-inset-top));padding-bottom:8px}
+h1{margin:0;line-height:0}
+h1 svg{width:32px;height:32px}
 .date{font-weight:700;font-size:15px;text-align:right}
-.date small{display:block;font-weight:400;font-size:13px}
+.date small{font-weight:400;font-size:13px;margin-left:6px}
 .notice{background:var(--soft);border-bottom:1px solid var(--line);font-size:13px;color:var(--mute)}
 .notice .wrap{padding-top:8px;padding-bottom:8px}
 .notice b{color:var(--tom)}
 </style>
-<header><div class="wrap"><h1>買い物メモ</h1><div class="date" id="date"></div></div></header>
+<header><div class="wrap"><h1><svg viewBox="0 0 100 100" role="img" aria-label="買い物メモ"><rect x="22" y="12" width="56" height="76" rx="8" fill="#fff"/><circle cx="37" cy="34" r="5" fill="none" stroke="#1b1d22" stroke-width="3"/><circle cx="37" cy="50" r="5" fill="none" stroke="#1b1d22" stroke-width="3"/><circle cx="37" cy="66" r="5" fill="none" stroke="#1b1d22" stroke-width="3"/><rect x="47" y="31.5" width="21" height="5" rx="2.5" fill="#1b1d22"/><rect x="47" y="47.5" width="21" height="5" rx="2.5" fill="#1b1d22"/><rect x="47" y="63.5" width="13" height="5" rx="2.5" fill="#1b1d22"/><path d="M34 34l3 3 6-7" fill="none" stroke="#e0393e" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg></h1><div class="date" id="date"></div></div></header>
 <div class="notice" id="notice" hidden><div class="wrap" id="noticeText"></div></div>
 
 <style>
@@ -68,11 +69,7 @@ ul.list{list-style:none;margin:0;padding:0}
 .lv-ok{color:var(--ok);border:1.5px solid var(--line)}
 .lv-na{color:var(--mute);border:1.5px dashed var(--line)}
 .sub{grid-column:1;font-size:13px;color:var(--mute)}
-.bar{grid-column:1;position:relative;height:6px;border-radius:3px;background:var(--soft);margin-top:4px;overflow:hidden}
-.bar i{position:absolute;inset:0 auto 0 0;border-radius:3px;background:var(--ok)}
-.bar.due i{background:var(--ora)}.bar.out i{background:var(--tom)}
-.bar::after{content:"";position:absolute;left:66.6%;top:0;bottom:0;width:2px;background:var(--ink);opacity:.35}
-.addpill{grid-column:2;grid-row:1/span 3;border-radius:999px;border:2px solid var(--line);padding:6px 12px;font-size:14px;font-weight:800;white-space:nowrap;min-width:72px;text-align:center}
+.addpill{grid-column:2;grid-row:1/span 2;border-radius:999px;border:2px solid var(--line);padding:6px 12px;font-size:14px;font-weight:800;white-space:nowrap;min-width:72px;text-align:center}
 .row.on .addpill{background:var(--sun);border-color:var(--sun);color:var(--sunink)}
 .empty{text-align:center;padding:40px 12px;color:var(--mute)}
 .empty p{margin:0 0 16px}
@@ -85,7 +82,6 @@ ul.list{list-style:none;margin:0;padding:0}
   <div class="search"><input id="q" type="search" placeholder="常備品をさがす・追加する" autocomplete="off" enterkeyhint="done"></div>
   <div class="chips" id="pickChips"></div>
   <div id="pickList"></div>
-  <p class="legend">バーの縦線＝いつもの購入間隔。線を越えると「そろそろ」。</p>
 </section>
 
 <style>
@@ -99,10 +95,6 @@ ul.list{list-style:none;margin:0;padding:0}
 .cartsum{font-size:14px;color:var(--mute);margin:4px 0 0}
 </style>
 <section class="view" id="v-cart" hidden>
-  <div class="seg" role="group" aria-label="分け方">
-    <button data-act="group" data-v="cat" id="gCat">カテゴリ別</button>
-    <button data-act="group" data-v="store" id="gStore">お店別</button>
-  </div>
   <p class="cartsum" id="cartSum"></p>
   <div id="cartList"></div>
 </section>
@@ -330,11 +322,9 @@ function renderPick(){
     const g=rows.filter(fn);if(!g.length)continue;
     h+=`<h2>${t}<span>${g.length}</span></h2><ul class="list">`+g.map(({i,s})=>{
       const [lv,lb]=level(s);
-      const w=s.score==null?0:Math.min(100,s.score/1.5*100);
       return `<li class="row${i.inCart?' on':''}"><button class="rowbtn" data-act="toggle" data-id="${esc(i.id)}" aria-pressed="${!!i.inCart}">
         <span class="nm">${esc(i.name)}<span class="tag lv-${lv}">${lb}</span></span>
         <span class="sub">${esc(subText(s))}</span>
-        <span class="bar ${lv}" aria-hidden="true"><i style="width:${w}%"></i></span>
         <span class="addpill">${i.inCart?'✓ 候補':'＋ 追加'}</span></button></li>`}).join('')+'</ul>';
   }
   if(!rows.length&&!q)h='<div class="empty"><p>この条件の常備品はありません。</p></div>';
@@ -342,21 +332,13 @@ function renderPick(){
 }
 
 function renderCart(){
-  $('gCat').setAttribute('aria-pressed',UI.group==='cat');$('gStore').setAttribute('aria-pressed',UI.group==='store');
-  const l=items().filter(i=>i.inCart).sort((a,b)=>a.name.localeCompare(b.name,'ja'));
+  const ci=c=>{const i=S.meta.cats.indexOf(c);return i<0?999:i};
+  const l=items().filter(i=>i.inCart).sort((a,b)=>ci(a.cat)-ci(b.cat)||a.name.localeCompare(b.name,'ja'));
   $('cartSum').textContent=l.length?`${l.length}品・押すと「買った」になります`:'';
   if(!l.length){$('cartList').innerHTML='<div class="empty"><p>買い物候補はまだありません。</p><div class="btns"><button class="btn sun" data-act="tab" data-v="pick">常備品から選ぶ</button></div></div>';return}
-  const keys=UI.group==='cat'?[...S.meta.cats,'']:[...S.meta.stores,''];
-  const of=i=>UI.group==='cat'?[S.meta.cats.includes(i.cat)?i.cat:'']:((i.stores||[]).filter(s=>S.meta.stores.includes(s)).length?(i.stores||[]).filter(s=>S.meta.stores.includes(s)):['']);
-  let h='';
-  for(const k of keys){
-    const g=l.filter(i=>of(i).includes(k));if(!g.length)continue;
-    h+=`<h2>${esc(k||(UI.group==='cat'?'未分類':'お店未設定'))}<span>${g.length}</span></h2>`+g.map(i=>{
-      const other=UI.group==='store'?(i.stores||[]).filter(s=>s!==k):[];
-      const sub=UI.group==='cat'?(i.stores||[]).join('・'):(other.length?other.join('・')+'でも買える':'');
-      return `<button class="cart" data-act="bought" data-id="${esc(i.id)}"><span class="ck" aria-hidden="true"></span><span><span class="nm">${esc(i.name)}</span>${sub?`<span class="sub">${esc(sub)}</span>`:''}</span></button>`}).join('');
-  }
-  $('cartList').innerHTML=h;
+  $('cartList').innerHTML=l.map(i=>{
+    const sub=[S.meta.cats.includes(i.cat)?i.cat:'',(i.stores||[]).join('・')].filter(Boolean).join('｜');
+    return `<button class="cart" data-act="bought" data-id="${esc(i.id)}"><span class="ck" aria-hidden="true"></span><span><span class="nm">${esc(i.name)}</span>${sub?`<span class="sub">${esc(sub)}</span>`:''}</span></button>`}).join('');
 }
 
 function renderItems(){
