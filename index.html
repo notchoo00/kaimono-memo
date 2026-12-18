@@ -266,7 +266,6 @@ const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 function showNotice(h){$('noticeText').innerHTML=h;$('notice').hidden=false}
 function goLocal(msg){if(mode!=='loading')return;mode='local';lsLoad();S.loaded=true;if(msg)showNotice(msg);render()}
 
-mode='loading';goLocal();
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 
 /* ---------- サンプル ---------- */
@@ -441,6 +440,7 @@ $('q').addEventListener('input',e=>{UI.q=e.target.value;renderPick()});
 $('off').addEventListener('input',e=>{UI.offset=+e.target.value;render()});
 for(const [inp,act] of [['newCat','addcat'],['newStore','addstore']])$(inp).addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();document.querySelector(`[data-act=${act}]`).click()}});
 
+goLocal();
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 render();
 }
