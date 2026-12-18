@@ -93,6 +93,12 @@ ul.list{list-style:none;margin:0;padding:0}
 .cart .nm{font-size:18px}
 .cart .sub{display:block}
 .cartsum{font-size:14px;color:var(--mute);margin:4px 0 0}
+.cart .ck svg{width:18px;height:18px;opacity:0}
+.cart.done .ck{background:var(--ink);color:var(--bg)}
+.cart.done .ck svg{opacity:1}
+.cart.done .nm{text-decoration:line-through;color:var(--mute)}
+.cart.done .sub{color:var(--mute)}
+.undo{display:block;font-size:12px;font-weight:700;color:var(--tom)}
 </style>
 <section class="view" id="v-cart" hidden>
   <p class="cartsum" id="cartSum"></p>
@@ -157,8 +163,8 @@ nav button svg{width:24px;height:24px}
 nav button[aria-current=page]{color:var(--ink)}
 nav button[aria-current=page]::before{content:"";position:absolute;top:0;left:25%;right:25%;height:3px;border-radius:0 0 3px 3px;background:var(--tom)}
 .badge{position:absolute;top:6px;left:calc(50% + 6px);background:var(--tom);color:#fff;font-size:11px;font-weight:800;border-radius:999px;min-width:20px;padding:0 5px;line-height:20px}
-.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(80px + env(safe-area-inset-bottom));background:var(--ink);color:var(--bg);border-radius:14px;padding:8px 8px 8px 16px;display:flex;align-items:center;gap:12px;font-size:14px;max-width:calc(100% - 32px);z-index:6;box-shadow:0 6px 24px rgba(0,0,0,.25)}
-.toast button{border:0;background:var(--sun);color:var(--sunink);border-radius:10px;padding:8px 12px;min-height:40px;font-weight:800}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(76px + env(safe-area-inset-bottom));background:var(--ink);color:var(--bg);border-radius:999px;padding:6px 6px 6px 16px;display:flex;align-items:center;gap:10px;font-size:13px;white-space:nowrap;max-width:calc(100% - 32px);z-index:6;box-shadow:0 6px 24px rgba(0,0,0,.25)}
+.toast span{overflow:hidden;text-overflow:ellipsis}.toast button{flex:none;border:0;background:var(--sun);color:var(--sunink);border-radius:999px;padding:6px 12px;min-height:32px;font-weight:800;font-size:13px}
 </style>
 <nav><div class="wrap">
   <button data-act="tab" data-v="pick" id="tPick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h10M4 18h7"/><path d="M17 15l2 2 4-4"/></svg>選ぶ</button>
@@ -331,14 +337,16 @@ function renderPick(){
   box.innerHTML=h;
 }
 
+const JB={};
 function renderCart(){
   const ci=c=>{const i=S.meta.cats.indexOf(c);return i<0?999:i};
-  const l=items().filter(i=>i.inCart).sort((a,b)=>ci(a.cat)-ci(b.cat)||a.name.localeCompare(b.name,'ja'));
-  $('cartSum').textContent=l.length?`${l.length}品・押すと「買った」になります`:'';
+  const l=items().filter(i=>i.inCart||JB[i.id]).sort((a,b)=>ci(a.cat)-ci(b.cat)||a.name.localeCompare(b.name,'ja'));
+  const left=l.filter(i=>!JB[i.id]).length;$('cartSum').textContent=l.length?`残り${left}品・押すと「買った」になります`:'';
   if(!l.length){$('cartList').innerHTML='<div class="empty"><p>買い物候補はまだありません。</p><div class="btns"><button class="btn sun" data-act="tab" data-v="pick">常備品から選ぶ</button></div></div>';return}
   $('cartList').innerHTML=l.map(i=>{
     const sub=[S.meta.cats.includes(i.cat)?i.cat:'',(i.stores||[]).join('・')].filter(Boolean).join('｜');
-    return `<button class="cart" data-act="bought" data-id="${esc(i.id)}"><span class="ck" aria-hidden="true"></span><span><span class="nm">${esc(i.name)}</span>${sub?`<span class="sub">${esc(sub)}</span>`:''}</span></button>`}).join('');
+    const d=!!JB[i.id];
+    return `<button class="cart${d?' done':''}" data-act="bought" data-id="${esc(i.id)}" aria-pressed="${d}"><span class="ck" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span><span class="nm">${esc(i.name)}</span>${d?'<span class="undo">もう一度押すと戻す</span>':''}${sub?`<span class="sub">${esc(sub)}</span>`:''}</span></button>`}).join('');
 }
 
 function renderItems(){
@@ -359,7 +367,7 @@ function renderItems(){
 
 /* ---------- トースト ---------- */
 let tt=null,undoFn=null;
-function toast(msg,undo){$('toastText').textContent=msg;undoFn=undo;$('toastBtn').hidden=!undo;$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>{$('toast').hidden=true;undoFn=null},5000)}
+function toast(msg,undo){$('toastText').textContent=msg;undoFn=undo;$('toastBtn').hidden=!undo;$('toast').hidden=false;$('toast').style.paddingRight=undo?'6px':'16px';clearTimeout(tt);tt=setTimeout(()=>{$('toast').hidden=true;undoFn=null},undo?4000:2500)}
 $('toastBtn').addEventListener('click',()=>{if(undoFn)undoFn();undoFn=null;$('toast').hidden=true});
 
 /* ---------- 編集ダイアログ ---------- */
@@ -399,9 +407,10 @@ document.addEventListener('click',e=>{
   else if(a==='group'){UI.group=v;render()}
   else if(a==='toggle'&&it){saveItem({...it,inCart:!it.inCart})}
   else if(a==='bought'&&it){
+    if(JB[id]){clearTimeout(JB[id].t);const prev=JB[id].prev;delete JB[id];saveItem(prev);return}
     const prev={...it};const t=today();
+    JB[id]={prev,t:setTimeout(()=>{delete JB[id];render()},3000)};
     saveItem({...it,inCart:false,buys:[...new Set([...(it.buys||[]),t])].sort()});
-    toast(`${it.name}を買いました（${jp(t)}）`,()=>saveItem(prev));
   }
   else if(a==='quickadd'){const name=UI.q.trim();if(!name)return;const cat=UI.filter.startsWith('c:')?UI.filter.slice(2):'';const stores=UI.filter.startsWith('s:')?[UI.filter.slice(2)]:[];saveItem({id:newId(),name,cat,stores,buys:[],inCart:true,interval:null});UI.q='';$('q').value='';toast(`「${name}」を追加して候補に入れました`)}
   else if(a==='new')openEd(null);
