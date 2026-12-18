@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ffcf33">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="買い物メモ">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<title>買い物メモ</title>
+<meta name="description" content="家の常備品リストから買うものを選び、買い物候補として持ち歩くスマホ向けの買い物メモアプリ。買った日を記録して購入間隔を学び、「そろそろ」買いそうなものから順に並べ替える。カテゴリやお店ごとに分けて表示でき、常備品・カテゴリ・お店は自由に編集できる。買い物リスト、ストック管理、日用品の補充リマインダーのようなもの。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#15171c);--ink:light-dark(#1b1d22,#eef0f3);--mute:light-dark(#6b6f78,#9aa0aa);--line:light-dark(#e7e8eb,#2a2d34);--soft:light-dark(#f5f5f3,#1e2128);--sun:#ffcf33;--sunink:#1b1d22;--tom:light-dark(#e0393e,#ff6b6e);--ora:light-dark(#d97706,#f5a524);--ok:light-dark(#8b9099,#7d838d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "M PLUS Rounded 1c","Hiragino Maru Gothic ProN","Hiragino Sans",system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--tom);outline-offset:2px}
+.wrap{max-width:720px;margin:0 auto;padding:0 16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--sun);color:var(--sunink)}
+header .wrap{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding-top:calc(22px + env(safe-area-inset-top));padding-bottom:18px}
+h1{margin:0;font-size:clamp(32px,8vw,44px);line-height:1.05;font-weight:800}
+.date{font-weight:700;font-size:15px;text-align:right}
+.date small{display:block;font-weight:400;font-size:13px}
+.notice{background:var(--soft);border-bottom:1px solid var(--line);font-size:13px;color:var(--mute)}
+.notice .wrap{padding-top:8px;padding-bottom:8px}
+.notice b{color:var(--tom)}
+</style>
+<header><div class="wrap"><h1>買い物メモ</h1><div class="date" id="date"></div></div></header>
+<div class="notice" id="notice" hidden><div class="wrap" id="noticeText"></div></div>
+
+<style>
+main .wrap{padding-top:16px}
+.view[hidden]{display:none}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 10px;scrollbar-width:none}
+.chip{flex:none;border:1.5px solid var(--line);background:var(--bg);border-radius:999px;padding:8px 14px;min-height:40px;font-size:14px;font-weight:700;white-space:nowrap}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip.sep{border:0;padding:8px 2px;color:var(--mute);font-weight:400;cursor:default}
+.search{display:flex;gap:8px;margin-bottom:10px}
+.search input{flex:1;border:1.5px solid var(--line);background:var(--soft);border-radius:12px;padding:10px 14px;font-size:16px;min-height:46px}
+.btn{border:0;border-radius:12px;padding:10px 16px;min-height:46px;font-weight:700;background:var(--ink);color:var(--bg)}
+.btn.sub{background:var(--soft);color:var(--ink);border:1.5px solid var(--line)}
+.btn.warn{background:transparent;color:var(--tom);border:1.5px solid var(--tom)}
+.btn.sun{background:var(--sun);color:var(--sunink)}
+h2{font-size:15px;margin:18px 0 6px;display:flex;align-items:baseline;gap:8px}
+h2 span{color:var(--mute);font-weight:400;font-size:13px}
+ul.list{list-style:none;margin:0;padding:0}
+.row{border-bottom:1px solid var(--line)}
+.rowbtn{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;width:100%;text-align:left;background:none;border:0;padding:12px 2px;min-height:64px}
+.nm{font-weight:700;font-size:17px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.tag{font-size:12px;font-weight:700;border-radius:6px;padding:1px 7px;line-height:1.6}
+.lv-out{background:var(--tom);color:#fff}
+.lv-due{background:var(--ora);color:#fff}
+.lv-soon{border:1.5px solid var(--ora);color:var(--ora)}
+.lv-ok{color:var(--ok);border:1.5px solid var(--line)}
+.lv-na{color:var(--mute);border:1.5px dashed var(--line)}
+.sub{grid-column:1;font-size:13px;color:var(--mute)}
+.bar{grid-column:1;position:relative;height:6px;border-radius:3px;background:var(--soft);margin-top:4px;overflow:hidden}
+.bar i{position:absolute;inset:0 auto 0 0;border-radius:3px;background:var(--ok)}
+.bar.due i{background:var(--ora)}.bar.out i{background:var(--tom)}
+.bar::after{content:"";position:absolute;left:66.6%;top:0;bottom:0;width:2px;background:var(--ink);opacity:.35}
+.addpill{grid-column:2;grid-row:1/span 3;border-radius:999px;border:2px solid var(--line);padding:6px 12px;font-size:14px;font-weight:800;white-space:nowrap;min-width:72px;text-align:center}
+.row.on .addpill{background:var(--sun);border-color:var(--sun);color:var(--sunink)}
+.empty{text-align:center;padding:40px 12px;color:var(--mute)}
+.empty p{margin:0 0 16px}
+.empty .btns{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.legend{font-size:12px;color:var(--mute);margin:8px 0 0}
+</style>
+<main><div class="wrap">
+
+<section class="view" id="v-pick">
+  <div class="search"><input id="q" type="search" placeholder="常備品をさがす・追加する" autocomplete="off" enterkeyhint="done"></div>
+  <div class="chips" id="pickChips"></div>
+  <div id="pickList"></div>
+  <p class="legend">バーの縦線＝いつもの購入間隔。線を越えると「そろそろ」。</p>
+</section>
+
+<style>
+.seg{display:inline-flex;background:var(--soft);border-radius:12px;padding:4px;margin-bottom:6px}
+.seg button{border:0;background:none;border-radius:9px;padding:8px 16px;min-height:40px;font-weight:700;font-size:14px;color:var(--mute)}
+.seg button[aria-pressed=true]{background:var(--bg);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.cart{display:flex;align-items:center;gap:14px;width:100%;background:none;border:0;border-bottom:1px solid var(--line);padding:12px 2px;min-height:60px;text-align:left}
+.ck{flex:none;width:30px;height:30px;border-radius:50%;border:2.5px solid var(--ink);display:grid;place-items:center}
+.cart .nm{font-size:18px}
+.cart .sub{display:block}
+.cartsum{font-size:14px;color:var(--mute);margin:4px 0 0}
+</style>
+<section class="view" id="v-cart" hidden>
+  <div class="seg" role="group" aria-label="分け方">
+    <button data-act="group" data-v="cat" id="gCat">カテゴリ別</button>
+    <button data-act="group" data-v="store" id="gStore">お店別</button>
+  </div>
+  <p class="cartsum" id="cartSum"></p>
+  <div id="cartList"></div>
+</section>
+
+<style>
+.irow{display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--line);padding:10px 2px;min-height:56px}
+.irow div{flex:1}
+.irow .nm{font-size:16px}
+.edit{border:1.5px solid var(--line);background:var(--bg);border-radius:10px;padding:6px 14px;min-height:44px;font-weight:700;font-size:14px}
+.box{background:var(--soft);border-radius:16px;padding:14px 16px;margin-top:22px}
+.box h3{margin:0 0 8px;font-size:16px}
+.box p{margin:0 0 10px;font-size:13px;color:var(--mute)}
+.mchips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.mchip{display:inline-flex;align-items:center;gap:4px;background:var(--bg);border:1.5px solid var(--line);border-radius:999px;padding:4px 4px 4px 12px;font-weight:700;font-size:14px}
+.mchip button{border:0;background:none;width:32px;height:32px;border-radius:50%;color:var(--mute);font-size:18px;line-height:1}
+.addline{display:flex;gap:8px}
+.addline input{flex:1;border:1.5px solid var(--line);background:var(--bg);border-radius:12px;padding:8px 12px;font-size:16px;min-height:44px}
+input[type=range]{width:100%;accent-color:var(--tom);min-height:44px}
+.offv{font-weight:800;font-size:20px}
+</style>
+<section class="view" id="v-items" hidden>
+  <button class="btn sun" data-act="new" style="width:100%">＋ 常備品を追加</button>
+  <div id="itemList"></div>
+
+  <div class="box">
+    <h3>カテゴリ</h3>
+    <div class="mchips" id="catChips"></div>
+    <div class="addline"><input id="newCat" placeholder="例：冷凍食品" autocomplete="off"><button class="btn" data-act="addcat">追加</button></div>
+  </div>
+  <div class="box">
+    <h3>お店</h3>
+    <div class="mchips" id="storeChips"></div>
+    <div class="addline"><input id="newStore" placeholder="例：コストコ" autocomplete="off"><button class="btn" data-act="addstore">追加</button></div>
+  </div>
+  <div class="box">
+    <h3>テスト用：日付をずらす</h3>
+    <p>今日を何日後として表示するか。並び順が時間でどう変わるか確かめられます。ずらしている間に「買った」を押すと、その日付で記録されます。</p>
+    <div class="offv" id="offV">ずらしなし</div>
+    <input type="range" id="off" min="0" max="60" step="1" value="0" aria-label="ずらす日数">
+  </div>
+  <div class="box">
+    <h3>バックアップ</h3>
+    <p>データはこのスマホのブラウザの中にだけ保存されています。機種変更やもしもの時のために、ときどき書き出しておくと安心です。</p>
+    <div class="addline"><button class="btn sub" data-act="export">書き出す</button><label class="btn sub" style="display:inline-flex;align-items:center;cursor:pointer">読み込む<input type="file" id="importFile" accept=".json,application/json" hidden></label></div>
+  </div>
+  <div class="box" id="sampleBox" hidden>
+    <h3>サンプルデータ</h3>
+    <p>お試し用に入れたサンプルの常備品が残っています。</p>
+    <button class="btn warn" data-act="clearsample">サンプルを全部消す</button>
+  </div>
+</section>
+
+</div></main>
+
+<style>
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav .wrap{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+nav button{border:0;background:none;padding:10px 4px 12px;min-height:64px;font-weight:700;font-size:14px;color:var(--mute);display:flex;flex-direction:column;align-items:center;gap:2px;position:relative}
+nav button svg{width:24px;height:24px}
+nav button[aria-current=page]{color:var(--ink)}
+nav button[aria-current=page]::before{content:"";position:absolute;top:0;left:25%;right:25%;height:3px;border-radius:0 0 3px 3px;background:var(--tom)}
+.badge{position:absolute;top:6px;left:calc(50% + 6px);background:var(--tom);color:#fff;font-size:11px;font-weight:800;border-radius:999px;min-width:20px;padding:0 5px;line-height:20px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(80px + env(safe-area-inset-bottom));background:var(--ink);color:var(--bg);border-radius:14px;padding:8px 8px 8px 16px;display:flex;align-items:center;gap:12px;font-size:14px;max-width:calc(100% - 32px);z-index:6;box-shadow:0 6px 24px rgba(0,0,0,.25)}
+.toast button{border:0;background:var(--sun);color:var(--sunink);border-radius:10px;padding:8px 12px;min-height:40px;font-weight:800}
+</style>
+<nav><div class="wrap">
+  <button data-act="tab" data-v="pick" id="tPick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h10M4 18h7"/><path d="M17 15l2 2 4-4"/></svg>選ぶ</button>
+  <button data-act="tab" data-v="cart" id="tCart"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2l2.4 11h11L21 7H6.2"/><circle cx="9" cy="20" r="1.4"/><circle cx="17" cy="20" r="1.4"/></svg>買い物<span class="badge" id="cartBadge" hidden></span></button>
+  <button data-act="tab" data-v="items" id="tItems"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>常備品</button>
+</div></nav>
+<div class="toast" id="toast" hidden><span id="toastText"></span><button id="toastBtn">取り消し</button></div>
+
+<style>
+dialog{border:0;border-radius:20px;padding:0;width:min(560px,calc(100% - 24px));max-height:calc(100% - 24px);background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+dialog form{padding:20px}
+dialog h3{margin:0 0 14px;font-size:20px}
+.fld{margin-bottom:16px}
+.fld>label,.fld>.lb{display:block;font-weight:700;font-size:14px;margin-bottom:6px}
+.fld input[type=text],.fld input[type=number],.fld input[type=date]{width:100%;border:1.5px solid var(--line);background:var(--soft);border-radius:12px;padding:10px 12px;font-size:16px;min-height:46px}
+.fld .hint{font-size:12px;color:var(--mute);margin-top:4px}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opts label{position:relative}
+.opts input{position:absolute;opacity:0;inset:0}
+.opts span{display:inline-block;border:1.5px solid var(--line);border-radius:999px;padding:7px 14px;font-weight:700;font-size:14px;min-height:40px;cursor:pointer}
+.opts input:checked+span{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.opts input:focus-visible+span{outline:3px solid var(--tom);outline-offset:2px}
+.hist{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.hist .mchip{font-weight:400;background:var(--soft)}
+.actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-top:8px}
+.actions .grow{margin-right:auto}
+</style>
+<dialog id="ed"><form method="dialog" id="edForm">
+  <h3 id="edTitle">常備品を編集</h3>
+  <div class="fld"><label for="edName">名前</label><input type="text" id="edName" required autocomplete="off"></div>
+  <div class="fld"><span class="lb">カテゴリ</span><div class="opts" id="edCats"></div></div>
+  <div class="fld"><span class="lb">買えるお店（いくつでも）</span><div class="opts" id="edStores"></div></div>
+  <div class="fld"><label for="edIv">だいたい何日おきに買う？（任意）</label><input type="number" id="edIv" min="1" max="999" inputmode="numeric" placeholder="例：7">
+    <div class="hint" id="edIvHint">買った記録が2回以上たまると、実際の間隔から自動で計算します。</div></div>
+  <div class="fld"><span class="lb">買った日の記録</span><div class="hist" id="edHist"></div>
+    <div class="addline"><input type="date" id="edDate" aria-label="買った日"><button type="button" class="btn sub" data-act="addbuy">記録を追加</button></div></div>
+  <div class="actions">
+    <button type="button" class="btn warn grow" data-act="delitem" id="edDel">削除</button>
+    <button type="button" class="btn sub" data-act="cancel">キャンセル</button>
+    <button type="submit" class="btn">保存</button>
+  </div>
+</form></dialog>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const DEF={cats:['食料品','日用品','百均'],stores:['スーパー','ドラッグストア','百均']};
+const S={items:{},meta:{cats:[...DEF.cats],stores:[...DEF.stores]},loaded:false};
+const UI={tab:'pick',group:'cat',filter:'',offset:0,q:''};
+let db=null,mode='loading';
+const LS='kaimono-memo-v1';
+
+/* ---------- 日付 ---------- */
+const pad=n=>String(n).padStart(2,'0');
+const fmt=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parse=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const today=()=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()+UI.offset);return fmt(d)};
+const diff=(a,b)=>Math.round((parse(b)-parse(a))/864e5);
+const jp=s=>{const d=parse(s);return (d.getMonth()+1)+'/'+d.getDate()};
+
+/* ---------- そろそろ度 ---------- */
+function stat(it){
+  const ds=[...new Set(it.buys||[])].sort();
+  const t=today(),last=ds.length?ds[ds.length-1]:null;
+  const since=last?Math.max(0,diff(last,t)):null;
+  let avg=null;
+  if(ds.length>=2){const g=[];for(let i=Math.max(1,ds.length-5);i<ds.length;i++)g.push(diff(ds[i-1],ds[i]));avg=g.reduce((a,b)=>a+b,0)/g.length}
+  const iv=avg||(+it.interval||null);
+  const score=(since!=null&&iv)?since/iv:null;
+  return {last,since,iv,auto:!!avg,score,n:ds.length};
+}
+function level(s){
+  if(s.score==null)return['na',s.n?'記録1回':'記録なし'];
+  if(s.score>=1.5)return['out','切れてるかも'];
+  if(s.score>=1)return['due','そろそろ'];
+  if(s.score>=.7)return['soon','もうすぐ'];
+  return['ok','まだ大丈夫'];
+}
+function subText(s){
+  const a=s.since==null?'まだ買った記録なし':'前回 '+(s.since===0?'今日':s.since+'日前');
+  const b=s.iv?'・'+(s.auto?'平均':'目安')+' '+Math.round(s.iv)+'日おき':'';
+  return a+b;
+}
+
+/* ---------- 保存 ---------- */
+const clean=it=>{const o={...it};delete o.id;return o};
+function lsLoad(){try{const j=JSON.parse(localStorage.getItem(LS)||'null');if(j){S.items=j.items||{};if(j.meta)S.meta=j.meta}}catch(e){}}
+function lsSave(){try{localStorage.setItem(LS,JSON.stringify({items:S.items,meta:S.meta}))}catch(e){}}
+function fail(e){console.error(e);showNotice('<b>保存できませんでした。</b>')}
+async function saveItem(it){S.items[it.id]=it;render();if(db){try{await db.doc('items/'+it.id).set(clean(it))}catch(e){fail(e)}}else lsSave()}
+async function delItem(id){delete S.items[id];render();if(db){try{await db.doc('items/'+id).delete()}catch(e){fail(e)}}else lsSave()}
+async function saveMeta(){render();if(db){try{await db.doc('meta/settings').set({cats:S.meta.cats,stores:S.meta.stores})}catch(e){fail(e)}}else lsSave()}
+const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+
+function showNotice(h){$('noticeText').innerHTML=h;$('notice').hidden=false}
+function goLocal(msg){if(mode!=='loading')return;mode='local';lsLoad();S.loaded=true;if(msg)showNotice(msg);render()}
+
+mode='loading';goLocal();
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+
+/* ---------- サンプル ---------- */
+const SAMPLE=[
+ ['牛乳','食料品',['スーパー'],[4,9,14,19]],
+ ['卵','食料品',['スーパー'],[8,15,22]],
+ ['食パン','食料品',['スーパー','パン屋'],[5,9,13],1],
+ ['納豆','食料品',['スーパー'],[10,16,22],1],
+ ['醤油','食料品',['スーパー'],[28],0,45],
+ ['コーヒー豆','食料品',['カルディ'],[13,27,41]],
+ ['トイレットペーパー','日用品',['ドラッグストア','スーパー'],[17,38,59]],
+ ['洗濯洗剤','日用品',['ドラッグストア'],[33,64]],
+ ['ティッシュ','日用品',['ドラッグストア'],[23,50]],
+ ['歯みがき粉','日用品',['ドラッグストア'],[]],
+ ['ゴミ袋','百均',['百均'],[49,94]],
+ ['食器用スポンジ','百均',['百均','スーパー'],[47]]
+];
+async function addSample(){
+  const base=new Date();base.setHours(0,0,0,0);
+  const ds=n=>{const d=new Date(base);d.setDate(d.getDate()-n);return fmt(d)};
+  ['パン屋','カルディ'].forEach(s=>{if(!S.meta.stores.includes(s))S.meta.stores.push(s)});
+  DEF.cats.forEach(c=>{if(!S.meta.cats.includes(c))S.meta.cats.push(c)});
+  await saveMeta();
+  for(const [name,cat,stores,ago,cart,iv] of SAMPLE){
+    await saveItem({id:newId(),name,cat,stores,buys:ago.map(ds).sort(),inCart:!!cart,interval:iv||null,sample:true});
+  }
+}
+
+/* ---------- 描画 ---------- */
+const items=()=>Object.values(S.items);
+function render(){
+  $('date').innerHTML=(()=>{const d=parse(today());const w='日月火水木金土'[d.getDay()];return (d.getMonth()+1)+'月'+d.getDate()+'日('+w+')'+(UI.offset?'<small>テスト中：'+UI.offset+'日後</small>':'')})();
+  for(const [k,id] of [['pick','tPick'],['cart','tCart'],['items','tItems']]){$('v-'+k).hidden=UI.tab!==k;$(id).toggleAttribute('aria-current',UI.tab===k);if(UI.tab===k)$(id).setAttribute('aria-current','page')}
+  const n=items().filter(i=>i.inCart).length;$('cartBadge').hidden=!n;$('cartBadge').textContent=n;
+  if(UI.tab==='pick')renderPick();
+  if(UI.tab==='cart')renderCart();
+  if(UI.tab==='items')renderItems();
+}
+
+function chipsHTML(){
+  const c=(f,l)=>`<button class="chip" data-act="filter" data-v="${esc(f)}" aria-pressed="${UI.filter===f}">${esc(l)}</button>`;
+  return c('','すべて')+S.meta.cats.map(x=>c('c:'+x,x)).join('')+'<span class="chip sep">お店</span>'+S.meta.stores.map(x=>c('s:'+x,x)).join('');
+}
+function filtered(){
+  let l=items();const f=UI.filter;
+  if(f.startsWith('c:'))l=l.filter(i=>i.cat===f.slice(2));
+  if(f.startsWith('s:'))l=l.filter(i=>(i.stores||[]).includes(f.slice(2)));
+  return l;
+}
+function renderPick(){
+  $('pickChips').innerHTML=chipsHTML();
+  const box=$('pickList');
+  if(!S.loaded){box.innerHTML='<div class="empty"><p>読み込み中…</p></div>';return}
+  if(!items().length){box.innerHTML=`<div class="empty"><p>常備品がまだありません。</p><div class="btns"><button class="btn sun" data-act="sample">サンプルで試してみる</button><button class="btn sub" data-act="new">自分で追加する</button></div></div>`;return}
+  const q=UI.q.trim();
+  let l=filtered();if(q)l=l.filter(i=>i.name.includes(q));
+  const rows=l.map(i=>({i,s:stat(i)})).sort((a,b)=>(b.s.score??-1)-(a.s.score??-1)||a.i.name.localeCompare(b.i.name,'ja'));
+  const G=[['そろそろ',r=>r.s.score!=null&&r.s.score>=1],['もうすぐ',r=>r.s.score!=null&&r.s.score>=.7&&r.s.score<1],['まだ大丈夫',r=>r.s.score!=null&&r.s.score<.7],['記録が少ない',r=>r.s.score==null]];
+  let h='';
+  if(q&&!items().some(i=>i.name===q))h+=`<button class="btn sub" data-act="quickadd" style="width:100%;margin-bottom:6px">「${esc(q)}」を常備品に追加して候補へ</button>`;
+  for(const [t,fn] of G){
+    const g=rows.filter(fn);if(!g.length)continue;
+    h+=`<h2>${t}<span>${g.length}</span></h2><ul class="list">`+g.map(({i,s})=>{
+      const [lv,lb]=level(s);
+      const w=s.score==null?0:Math.min(100,s.score/1.5*100);
+      return `<li class="row${i.inCart?' on':''}"><button class="rowbtn" data-act="toggle" data-id="${esc(i.id)}" aria-pressed="${!!i.inCart}">
+        <span class="nm">${esc(i.name)}<span class="tag lv-${lv}">${lb}</span></span>
+        <span class="sub">${esc(subText(s))}</span>
+        <span class="bar ${lv}" aria-hidden="true"><i style="width:${w}%"></i></span>
+        <span class="addpill">${i.inCart?'✓ 候補':'＋ 追加'}</span></button></li>`}).join('')+'</ul>';
+  }
+  if(!rows.length&&!q)h='<div class="empty"><p>この条件の常備品はありません。</p></div>';
+  box.innerHTML=h;
+}
+
+function renderCart(){
+  $('gCat').setAttribute('aria-pressed',UI.group==='cat');$('gStore').setAttribute('aria-pressed',UI.group==='store');
+  const l=items().filter(i=>i.inCart).sort((a,b)=>a.name.localeCompare(b.name,'ja'));
+  $('cartSum').textContent=l.length?`${l.length}品・押すと「買った」になります`:'';
+  if(!l.length){$('cartList').innerHTML='<div class="empty"><p>買い物候補はまだありません。</p><div class="btns"><button class="btn sun" data-act="tab" data-v="pick">常備品から選ぶ</button></div></div>';return}
+  const keys=UI.group==='cat'?[...S.meta.cats,'']:[...S.meta.stores,''];
+  const of=i=>UI.group==='cat'?[S.meta.cats.includes(i.cat)?i.cat:'']:((i.stores||[]).filter(s=>S.meta.stores.includes(s)).length?(i.stores||[]).filter(s=>S.meta.stores.includes(s)):['']);
+  let h='';
+  for(const k of keys){
+    const g=l.filter(i=>of(i).includes(k));if(!g.length)continue;
+    h+=`<h2>${esc(k||(UI.group==='cat'?'未分類':'お店未設定'))}<span>${g.length}</span></h2>`+g.map(i=>{
+      const other=UI.group==='store'?(i.stores||[]).filter(s=>s!==k):[];
+      const sub=UI.group==='cat'?(i.stores||[]).join('・'):(other.length?other.join('・')+'でも買える':'');
+      return `<button class="cart" data-act="bought" data-id="${esc(i.id)}"><span class="ck" aria-hidden="true"></span><span><span class="nm">${esc(i.name)}</span>${sub?`<span class="sub">${esc(sub)}</span>`:''}</span></button>`}).join('');
+  }
+  $('cartList').innerHTML=h;
+}
+
+function renderItems(){
+  const l=items().sort((a,b)=>a.name.localeCompare(b.name,'ja'));
+  let h='';
+  for(const k of [...S.meta.cats,'']){
+    const g=l.filter(i=>(S.meta.cats.includes(i.cat)?i.cat:'')===k);if(!g.length)continue;
+    h+=`<h2>${esc(k||'未分類')}<span>${g.length}</span></h2>`+g.map(i=>`<div class="irow"><div><span class="nm">${esc(i.name)}</span><span class="sub" style="display:block">${esc((i.stores||[]).join('・')||'お店未設定')}・買った記録 ${(i.buys||[]).length}回</span></div><button class="edit" data-act="edit" data-id="${esc(i.id)}">編集</button></div>`).join('');
+  }
+  if(!l.length)h=S.loaded?'<div class="empty"><p>まだ何もありません。</p><button class="btn sub" data-act="sample">サンプルで試してみる</button></div>':'<div class="empty"><p>読み込み中…</p></div>';
+  $('itemList').innerHTML=h;
+  const m=(arr,act)=>arr.map(x=>`<span class="mchip">${esc(x)}<button data-act="${act}" data-v="${esc(x)}" aria-label="${esc(x)}を削除">×</button></span>`).join('')||'<span class="sub">まだありません</span>';
+  $('catChips').innerHTML=m(S.meta.cats,'delcat');
+  $('storeChips').innerHTML=m(S.meta.stores,'delstore');
+  $('off').value=UI.offset;$('offV').textContent=UI.offset?UI.offset+'日後として表示中':'ずらしなし';
+  $('sampleBox').hidden=!items().some(i=>i.sample);
+}
+
+/* ---------- トースト ---------- */
+let tt=null,undoFn=null;
+function toast(msg,undo){$('toastText').textContent=msg;undoFn=undo;$('toastBtn').hidden=!undo;$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>{$('toast').hidden=true;undoFn=null},5000)}
+$('toastBtn').addEventListener('click',()=>{if(undoFn)undoFn();undoFn=null;$('toast').hidden=true});
+
+/* ---------- 編集ダイアログ ---------- */
+let E=null;
+function openEd(it){
+  E=it?JSON.parse(JSON.stringify(it)):{id:newId(),name:UI.q.trim()||'',cat:UI.filter.startsWith('c:')?UI.filter.slice(2):(S.meta.cats[0]||''),stores:UI.filter.startsWith('s:')?[UI.filter.slice(2)]:[],buys:[],inCart:false,interval:null,_new:true};
+  $('edTitle').textContent=E._new?'常備品を追加':'常備品を編集';
+  $('edName').value=E.name;
+  $('edCats').innerHTML=S.meta.cats.map(c=>`<label><input type="radio" name="edCat" value="${esc(c)}"${E.cat===c?' checked':''}><span>${esc(c)}</span></label>`).join('')||'<span class="sub">カテゴリがありません</span>';
+  $('edStores').innerHTML=S.meta.stores.map(c=>`<label><input type="checkbox" name="edStore" value="${esc(c)}"${(E.stores||[]).includes(c)?' checked':''}><span>${esc(c)}</span></label>`).join('')||'<span class="sub">お店がありません</span>';
+  $('edIv').value=E.interval||'';
+  $('edDate').value=today();
+  $('edDel').hidden=!!E._new;
+  drawHist();
+  $('ed').showModal();
+}
+function drawHist(){
+  const b=[...new Set(E.buys||[])].sort().reverse();
+  $('edHist').innerHTML=b.map(d=>`<span class="mchip">${esc(jp(d))}<button type="button" data-act="delbuy" data-v="${esc(d)}" aria-label="${esc(d)}の記録を削除">×</button></span>`).join('')||'<span class="sub">まだありません</span>';
+  const s=stat(E);$('edIvHint').textContent=s.auto?`記録からの平均は ${Math.round(s.iv)}日おき。こちらが優先されます。`:'買った記録が2回以上たまると、実際の間隔から自動で計算します。';
+}
+$('edForm').addEventListener('submit',e=>{
+  e.preventDefault();
+  const name=$('edName').value.trim();if(!name){$('edName').focus();return}
+  const it={...E,name,cat:(document.querySelector('input[name=edCat]:checked')||{}).value||'',stores:[...document.querySelectorAll('input[name=edStore]:checked')].map(x=>x.value),interval:+$('edIv').value||null};
+  const wasNew=it._new;delete it._new;
+  if(wasNew&&UI.q.trim()){it.inCart=true;UI.q='';$('q').value=''}
+  $('ed').close();saveItem(it);toast(wasNew?`「${name}」を追加しました`:'保存しました');
+});
+
+/* ---------- 操作 ---------- */
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]');if(!b)return;
+  const a=b.dataset.act,v=b.dataset.v,id=b.dataset.id,it=id&&S.items[id];
+  if(a==='tab'){UI.tab=v;render();scrollTo(0,0)}
+  else if(a==='filter'){UI.filter=v;render()}
+  else if(a==='group'){UI.group=v;render()}
+  else if(a==='toggle'&&it){saveItem({...it,inCart:!it.inCart})}
+  else if(a==='bought'&&it){
+    const prev={...it};const t=today();
+    saveItem({...it,inCart:false,buys:[...new Set([...(it.buys||[]),t])].sort()});
+    toast(`${it.name}を買いました（${jp(t)}）`,()=>saveItem(prev));
+  }
+  else if(a==='quickadd'){const name=UI.q.trim();if(!name)return;const cat=UI.filter.startsWith('c:')?UI.filter.slice(2):'';const stores=UI.filter.startsWith('s:')?[UI.filter.slice(2)]:[];saveItem({id:newId(),name,cat,stores,buys:[],inCart:true,interval:null});UI.q='';$('q').value='';toast(`「${name}」を追加して候補に入れました`)}
+  else if(a==='new')openEd(null);
+  else if(a==='edit'&&it)openEd(it);
+  else if(a==='cancel')$('ed').close();
+  else if(a==='delitem'&&E){const prev=S.items[E.id];$('ed').close();if(prev){delItem(prev.id);toast(`「${prev.name}」を削除しました`,()=>saveItem(prev))}}
+  else if(a==='addbuy'){const d=$('edDate').value;if(d){E.buys=[...new Set([...(E.buys||[]),d])].sort();drawHist()}}
+  else if(a==='delbuy'){E.buys=(E.buys||[]).filter(x=>x!==v);drawHist()}
+  else if(a==='addcat'||a==='addstore'){const inp=$(a==='addcat'?'newCat':'newStore'),arr=S.meta[a==='addcat'?'cats':'stores'],x=inp.value.trim();if(x&&!arr.includes(x)){arr.push(x);inp.value='';saveMeta()}}
+  else if(a==='delcat'){S.meta.cats=S.meta.cats.filter(x=>x!==v);if(UI.filter==='c:'+v)UI.filter='';saveMeta();toast(`カテゴリ「${v}」を削除しました（品目は未分類に）`)}
+  else if(a==='delstore'){S.meta.stores=S.meta.stores.filter(x=>x!==v);if(UI.filter==='s:'+v)UI.filter='';saveMeta();toast(`お店「${v}」を削除しました`)}
+  else if(a==='sample'){addSample();toast('サンプルを入れました')}
+  else if(a==='export'){const blob=new Blob([JSON.stringify({app:'kaimono-memo',v:1,at:new Date().toISOString(),items:S.items,meta:S.meta},null,1)],{type:'application/json'});const u=URL.createObjectURL(blob);const l=document.createElement('a');l.href=u;l.download='kaimono-backup-'+fmt(new Date())+'.json';document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),1000);toast('書き出しました')}
+  else if(a==='clearsample'){items().filter(i=>i.sample).forEach(i=>delItem(i.id));toast('サンプルを消しました')}
+});
+$('importFile').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const j=JSON.parse(await f.text());if(!j.items||!j.meta)throw 0;const prev={items:S.items,meta:S.meta};S.items=j.items;S.meta=j.meta;lsSave();render();toast('読み込みました',()=>{S.items=prev.items;S.meta=prev.meta;lsSave();render()})}catch(err){toast('このファイルは読み込めませんでした')}});
+$('q').addEventListener('input',e=>{UI.q=e.target.value;renderPick()});
+$('off').addEventListener('input',e=>{UI.offset=+e.target.value;render()});
+for(const [inp,act] of [['newCat','addcat'],['newStore','addstore']])$(inp).addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();document.querySelector(`[data-act=${act}]`).click()}});
+
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+render();
+}
+</script>
+</body>
+</html>
